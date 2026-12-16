@@ -1,0 +1,13 @@
+global using System;
+global using System.IO;
+global using System.Linq;
+global using System.Reflection;
+global using System.Xml.Linq;
+global using DistributedSystemsLab.Inventory.Persistence;
+global using DistributedSystemsLab.Inventory.Reservations;
+global using DistributedSystemsLab.Orders.Persistence;
+global using DistributedSystemsLab.Orders.Placement;
+global using DistributedSystemsLab.Payments.Authorizations;
+global using DistributedSystemsLab.Payments.Persistence;
+global using Google.Protobuf.Reflection;
+global using Xunit;

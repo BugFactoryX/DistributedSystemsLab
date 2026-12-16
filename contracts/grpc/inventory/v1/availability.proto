@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package distributedsystemslab.inventory.v1;
+option csharp_namespace = "DistributedSystemsLab.Contracts.Inventory.V1";
+
+service InventoryAvailability {
+  rpc GetAvailability (AvailabilityRequest) returns (AvailabilityResponse);
+}
+
+message AvailabilityRequest {
+  string sku = 1;
+}
+
+message AvailabilityResponse {
+  string sku = 1;
+  int32 available_quantity = 2;
+}

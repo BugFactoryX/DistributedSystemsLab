@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DistributedSystemsLab messaging v1",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "type",
+    "source",
+    "subject",
+    "time",
+    "datacontenttype",
+    "correlationid",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "correlationid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "causationid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "traceparent": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "tracestate": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "operationReference": {
+      "type": "object",
+      "required": [
+        "orderId",
+        "operationId"
+      ],
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operationId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "type": {
+          "const": "lab.inventory.reserve-stock.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:orders"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "operationId",
+            "items"
+          ],
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "operationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "required": [
+                  "sku",
+                  "quantity"
+                ],
+                "properties": {
+                  "sku": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "pattern": "^[A-Za-z0-9._-]+$"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.inventory.stock-reserved.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:inventory"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "operationId",
+            "outcome"
+          ],
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "operationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "outcome": {
+              "const": "reserved"
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.inventory.stock-rejected.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:inventory"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "operationId",
+            "outcome"
+          ],
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "operationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "outcome": {
+              "enum": [
+                "insufficient-stock",
+                "closed",
+                "allocated"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.payments.authorize-payment.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:orders"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "operationId",
+            "amountMinor",
+            "currency"
+          ],
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "operationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "amountMinor": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.payments.payment-authorized.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:payments"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "operationId",
+            "outcome"
+          ],
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "operationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "outcome": {
+              "const": "authorized"
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.payments.payment-declined.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:payments"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "operationId",
+            "outcome"
+          ],
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "operationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "outcome": {
+              "enum": [
+                "declined",
+                "closed"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    },
+    {
+      "properties": {
+        "type": {
+          "enum": [
+            "lab.inventory.commit-stock.v1",
+            "lab.inventory.close-stock.v1",
+            "lab.payments.close-payment.v1"
+          ]
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:orders"
+        },
+        "data": {
+          "$ref": "#/$defs/operationReference"
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.inventory.stock-committed.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:inventory"
+        },
+        "data": {
+          "$ref": "#/$defs/operationReference",
+          "required": [
+            "outcome"
+          ],
+          "properties": {
+            "outcome": {
+              "const": "committed"
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.inventory.stock-commit-rejected.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:inventory"
+        },
+        "data": {
+          "$ref": "#/$defs/operationReference",
+          "required": [
+            "outcome"
+          ],
+          "properties": {
+            "outcome": {
+              "enum": [
+                "not-reserved",
+                "insufficient-stock",
+                "closed"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.inventory.stock-closed.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:inventory"
+        },
+        "data": {
+          "$ref": "#/$defs/operationReference",
+          "required": [
+            "outcome"
+          ],
+          "properties": {
+            "outcome": {
+              "const": "closed"
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "lab.payments.payment-closed.v1"
+        },
+        "source": {
+          "const": "urn:distributedsystemslab:payments"
+        },
+        "data": {
+          "$ref": "#/$defs/operationReference",
+          "required": [
+            "outcome"
+          ],
+          "properties": {
+            "outcome": {
+              "const": "closed"
+            }
+          }
+        }
+      },
+      "required": [
+        "causationid"
+      ]
+    }
+  ]
+}

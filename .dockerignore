@@ -1,0 +1,25 @@
+# Git, development tooling and generated files
+.git
+.github
+**/.vs
+**/.idea
+**/.vscode
+**/[Bb]in
+**/[Oo]bj
+**/[Tt]est[Rr]esults
+**/artifacts
+**/coverage
+**/*.trx
+**/*.user
+**/*.suo
+
+# Local configuration, credentials and TLS material
+**/.local
+**/secrets
+**/.env
+**/.env.*
+**/*.local.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx

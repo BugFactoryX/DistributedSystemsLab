@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="Testcontainers" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Services/DistributedSystemsLab.Orders/DistributedSystemsLab.Orders.csproj" />
+    <ProjectReference Include="../../src/Services/DistributedSystemsLab.Inventory/DistributedSystemsLab.Inventory.csproj" />
+    <ProjectReference Include="../../src/Services/DistributedSystemsLab.Payments/DistributedSystemsLab.Payments.csproj" />
+  </ItemGroup>
+</Project>

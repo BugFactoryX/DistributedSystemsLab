@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DSL_TEST_PROJECT: distributed-systems-lab-test-ci
+  DSL_TEST_IDENTITY_PORT: '18443'
+  DSL_TEST_GATEWAY_PORT: '17443'
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Install pinned .NET SDK
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Locked restore and NuGet security audit
+        run: dotnet restore DistributedSystemsLab.slnx --locked-mode --source https://api.nuget.org/v3/index.json "-warnaserror:NU1900,NU1903,NU1904"
+      - name: Release build
+        run: dotnet build DistributedSystemsLab.slnx -c Release --no-restore
+      - name: Formatting and whitespace
+        shell: pwsh
+        run: |
+          dotnet format DistributedSystemsLab.slnx --verify-no-changes --no-restore --severity info
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git rev-parse --verify --quiet HEAD^
+          if ($LASTEXITCODE -eq 0) {
+            git diff --check HEAD^ HEAD
+          } else {
+            git show --check --format= HEAD
+          }
+          exit $LASTEXITCODE
+      - name: Run unit and architecture tests on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet test --project tests/DistributedSystemsLab.UnitTests/DistributedSystemsLab.UnitTests.csproj -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test --project tests/DistributedSystemsLab.ArchitectureTests/DistributedSystemsLab.ArchitectureTests.csproj -c Release --no-build
+      - name: Start isolated infrastructure and core services
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: ./infra/scripts/lab.ps1 -Action Up -CoreServices -ProjectName $env:DSL_TEST_PROJECT -IdentityPort $env:DSL_TEST_IDENTITY_PORT -GatewayPort $env:DSL_TEST_GATEWAY_PORT
+      - name: Run service and infrastructure tests
+        if: runner.os == 'Linux'
+        run: dotnet test --solution DistributedSystemsLab.slnx -c Release --no-build
+      - name: Stop and remove disposable infrastructure
+        if: always() && runner.os == 'Linux'
+        shell: pwsh
+        run: ./infra/scripts/lab.ps1 -Action Reset -ProjectName $env:DSL_TEST_PROJECT -IdentityPort $env:DSL_TEST_IDENTITY_PORT

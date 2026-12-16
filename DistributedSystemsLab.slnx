@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DistributedSystemsLab.Gateway/DistributedSystemsLab.Gateway.csproj" />
+    <Project Path="src/DistributedSystemsLab.Messaging/DistributedSystemsLab.Messaging.csproj" />
+    <Project Path="src/DistributedSystemsLab.Transport/DistributedSystemsLab.Transport.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/">
+    <Project Path="src/Services/DistributedSystemsLab.Orders/DistributedSystemsLab.Orders.csproj" />
+    <Project Path="src/Services/DistributedSystemsLab.Inventory/DistributedSystemsLab.Inventory.csproj" />
+    <Project Path="src/Services/DistributedSystemsLab.Payments/DistributedSystemsLab.Payments.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DistributedSystemsLab.ArchitectureTests/DistributedSystemsLab.ArchitectureTests.csproj" />
+    <Project Path="tests/DistributedSystemsLab.IntegrationTests/DistributedSystemsLab.IntegrationTests.csproj" />
+    <Project Path="tests/DistributedSystemsLab.UnitTests/DistributedSystemsLab.UnitTests.csproj" />
+  </Folder>
+</Solution>
