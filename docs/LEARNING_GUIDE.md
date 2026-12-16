@@ -1,9 +1,9 @@
 # Learning guide
 
-The following path is planned. Use the [scenario index](SCENARIO_INDEX.md) to check which exercises have implementation and execution evidence.
+Use the [scenario index](SCENARIO_INDEX.md) to select a runnable exercise. Start from the [local setup](GETTING_STARTED.md) and use only synthetic data.
 
-1. **Follow an accepted order.** Begin with the caller, Orders HTTP response, Inventory gRPC query, and the difference between acceptance and final success. Find the boundaries in the [architecture overview](ARCHITECTURE.md).
-2. **Follow a message.** Identify its owner, version, routing, Outbox row, Inbox row, and acknowledgement. Compare a confirmed publication with a committed consumer effect. [Messaging decision](adr/0004-rabbitmq-messaging.md)
-3. **Observe a business failure.** Follow a simulated payment refusal, stock release, and terminal order state. Verify the owner of every state transition. [Saga decision](adr/0005-saga-orchestration.md)
-4. **Recover from an operational failure.** Observe a redelivery, a lost response, or a temporarily unavailable dependency. Compare the scenario's final state, logs and trace to its expected outcome. [Observability decision](adr/0007-opentelemetry-observability.md)
-5. **Compare design choices.** Examine what changes with a read model, cache, or optional workload. Ask which invariant, fault domain, and maintenance cost the choice introduces. [Implementation roadmap](ROADMAP.md)
+1. **Follow an accepted order.** Compare the Orders acceptance receipt with the eventual result. The synchronous availability query has its own gRPC path. [Architecture overview](ARCHITECTURE.md)
+2. **Follow a message.** Identify its owner, version, route, Outbox row, Inbox row and acknowledgement. Compare a confirmed publication with a committed consumer effect. [Messaging ADR](adr/0004-rabbitmq-messaging.md)
+3. **Observe a business refusal.** Follow a simulated payment decline, stock release and the terminal order state. Verify who owns each state transition. [Saga ADR](adr/0005-saga-orchestration.md)
+4. **Recover from an operational failure.** Run the replay or delayed-response exercise. Compare the database and order-event evidence with the expected outcome. [Scenario index](SCENARIO_INDEX.md)
+5. **Compare design choices.** Consider which invariant, fault domain or maintenance cost would justify a read model, cache or optional workload. [Implementation roadmap](ROADMAP.md)

@@ -38,6 +38,49 @@ public sealed class ServiceBoundaryTests
     }
 
     [Fact]
+    public void SharedTechnicalProjectsDoNotDependOnOtherLabProjects()
+    {
+        var repository = FindRepository();
+        Assembly[] technicalProjects = [typeof(LabBearer).Assembly, typeof(MessageEnvelope).Assembly];
+        foreach (var assembly in technicalProjects)
+        {
+            var name = assembly.GetName().Name ?? throw new InvalidOperationException("Technical assembly has no name.");
+            var project = XDocument.Load(Path.Combine(repository, "src", name, name + ".csproj"));
+            Assert.Empty(project.Descendants("ProjectReference"));
+            Assert.DoesNotContain(assembly.GetReferencedAssemblies(),
+                dependency => dependency.Name?.StartsWith("DistributedSystemsLab.", StringComparison.Ordinal) == true);
+        }
+    }
+
+    [Fact]
+    public void DeclaredMessageRoutesMatchTheVersionedSchemaAndProducer()
+    {
+        using var schema = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepository(),
+            "contracts", "messaging", "v1", "envelope.schema.json")));
+        var operations = schema.RootElement.GetProperty("oneOf").EnumerateArray().SelectMany(branch =>
+        {
+            var properties = branch.GetProperty("properties");
+            var source = properties.GetProperty("source").GetProperty("const").GetString();
+            var type = properties.GetProperty("type");
+            return type.TryGetProperty("const", out var value)
+                ? [(Type: value.GetString(), Source: source)]
+                : type.GetProperty("enum").EnumerateArray().Select(entry => (Type: entry.GetString(), Source: source));
+        }).ToArray();
+
+        var schemaRouteNames = operations.Select(operation =>
+        {
+            var route = Assert.IsType<MessageRoute>(MessageRoutes.ByType(Assert.IsType<string>(operation.Type)));
+            Assert.Equal($"urn:distributedsystemslab:{MessageRoutes.ServiceName(route.Producer)}", operation.Source);
+            Assert.Equal(route, MessageRoutes.ByName(route.Name));
+            return route.Name;
+        });
+        var declaredRouteNames = typeof(MessageRoutes).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+            .Select(field => Assert.IsType<string>(field.GetRawConstantValue()));
+        Assert.Equal(declaredRouteNames.Order(StringComparer.Ordinal), schemaRouteNames.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void PersistenceTypesResideInTheirOwnerAssemblies()
     {
         Assert.Same(typeof(Order).Assembly, typeof(OrdersDbContext).Assembly);

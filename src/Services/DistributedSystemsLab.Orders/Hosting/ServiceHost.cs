@@ -37,7 +37,7 @@ internal static class ServiceHost
             ActivityTrackingOptions.TraceId | ActivityTrackingOptions.SpanId);
         builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(ServiceTelemetry.ServiceName))
-.WithTracing(tracing => tracing.AddAspNetCoreInstrumentation().AddSource(ServiceTelemetry.ServiceName, MessagingTelemetry.Name))
+            .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation().AddSource(ServiceTelemetry.ServiceName, MessagingTelemetry.Name))
             .WithMetrics(metrics => metrics.AddAspNetCoreInstrumentation().AddMeter(ServiceTelemetry.ServiceName, MessagingTelemetry.Name));
     }
 

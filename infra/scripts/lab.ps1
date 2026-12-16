@@ -352,7 +352,8 @@ foreach ($service in @('orders', 'inventory', 'gateway')) {
 }
 $composeArguments = @('compose', '--project-name', $ProjectName, '--file', $composeFile)
 if ($Action -in @('Down', 'Reset', 'Status')) {
-    $composeArguments += @('--profile', '*')
+    # Keep the wildcard with its option so PowerShell passes it to Compose without path expansion.
+    $composeArguments += '--profile=*'
 }
 elseif ($CoreServices) {
     $composeArguments += @('--profile', 'core')

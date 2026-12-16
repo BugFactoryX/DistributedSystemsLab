@@ -1,13 +1,25 @@
 # Source tree
 
-Orders, Inventory, and Payments run as separate hosts. Each has its own data model, migration history, and health endpoints. The approved [architecture and layout](../docs/ARCHITECTURE.md#repository-structure) describe the remaining projects.
+Orders, Inventory and Payments run as separate hosts. Each owns its data model, migration history and business operations. [Service boundaries](../docs/ARCHITECTURE.md#service-boundaries)
 
 | Path | Owner |
 | --- | --- |
-| [`Services/`](Services/AGENTS.md) | Orders, Inventory, and Payments service hosts, each with a separate deployable and owned business model. |
-| `DistributedSystemsLab.Gateway/` | HTTPS YARP public entry point and route policies. |
-| `DistributedSystemsLab.Transport/` | Shared TLS and bearer-token validation for the Gateway and service hosts. |
-| `DistributedSystemsLab.Messaging/` | Versioned RabbitMQ transport, transactional Outbox relay and Inbox consumer. |
-| [`DistributedSystemsLab.Console/`](DistributedSystemsLab.Console/AGENTS.md) | Planned Spectre.Console presentation, scriptable CLI and scenario registry. |
+| [`Services/`](Services/) | The Orders, Inventory and Payments service hosts. |
+| [`DistributedSystemsLab.Gateway/`](DistributedSystemsLab.Gateway/) | HTTPS YARP public entry point and route policies. |
+| [`DistributedSystemsLab.Transport/`](DistributedSystemsLab.Transport/) | Shared TLS and bearer-token validation for the Gateway and service hosts. |
+| [`DistributedSystemsLab.Messaging/`](DistributedSystemsLab.Messaging/) | Versioned envelopes and routing metadata, EF persistence and RabbitMQ workers. |
 
-Use the [contracts scope](../contracts/AGENTS.md) for wire specifications and the [engineering guidelines](../docs/engineering-guidelines.md#architecture-and-dependency-boundaries) for dependency direction.
+The service startup code lives in each project's `Hosting/` folder. Message handlers sit with the workflows they coordinate in [Orders Saga](Services/DistributedSystemsLab.Orders/Saga/), [Inventory Reservations](Services/DistributedSystemsLab.Inventory/Reservations/) and [Payments Authorizations](Services/DistributedSystemsLab.Payments/Authorizations/).
+
+```text
+DistributedSystemsLab.Messaging/
+├── Contracts/    Envelope, DTOs and routing metadata
+├── Persistence/  Inbox, Outbox and EF mappings
+├── RabbitMq/     Broker options, consumer, relay and retry
+├── MessagingRegistration.cs
+└── MessagingTelemetry.cs
+```
+
+The public messaging types and EF model types keep their qualified names across the folder layout. The RabbitMQ consumer and relay also keep their existing logger categories. Internal broker options and retry code use the `RabbitMq` namespace, and the internal Outbox store uses `Persistence`. Both technical projects are dependency leaves in the solution. [Wire contract ownership](../contracts/AGENTS.md) · [Dependency rules](../docs/engineering-guidelines.md#architecture-and-dependency-boundaries)
+
+The [console scope](DistributedSystemsLab.Console/AGENTS.md) covers the planned interactive console and CLI.

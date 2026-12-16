@@ -1,4 +1,4 @@
-namespace DistributedSystemsLab.Messaging;
+namespace DistributedSystemsLab.Messaging.Persistence;
 
 internal sealed class OutboxStore<TDatabase, TMessage>(
     IDbContextFactory<TDatabase> contexts, TimeProvider clock, IOptions<BrokerOptions> broker)

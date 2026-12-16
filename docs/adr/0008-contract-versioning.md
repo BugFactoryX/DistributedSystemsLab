@@ -2,7 +2,7 @@
 
 **Decision status** — Accepted design.
 
-**Implementation status** — Orders publishes its [OpenAPI v1 contract](../../contracts/openapi/orders/v1.json). Inventory owns the [Protobuf v1 availability contract](../../contracts/grpc/inventory/v1/availability.proto). Orders consumes the generated gRPC client.
+**Implementation status** — Orders publishes its [OpenAPI v1 contract](../../contracts/openapi/orders/v1.json). Inventory owns the [Protobuf v1 availability contract](../../contracts/grpc/inventory/v1/availability.proto). Orders consumes the generated gRPC client. RabbitMQ commands and events use the [v1 envelope schema](../../contracts/messaging/v1/envelope.schema.json).
 
 ## Context
 
@@ -23,4 +23,4 @@ Providers and consumers maintain compatible fixtures for the supported migration
 
 ## Verification
 
-In ETAP 4 and ETAP 5, check schemas and exercise provider/consumer fixtures across supported old and new representations. Verify allowed additive changes, reserved field behavior, unknown-value policy, breaking-change detection, and logical identities after replay.
+Current checks compare the generated Inventory provider and Orders consumer descriptors, exercise additive and legacy messaging payloads, compare runtime route names and producer identities with the v1 schema, and inspect the published Orders OpenAPI contract through the live Gateway. End-to-end replay tests check stable logical identities. Qualify new major versions with explicit overlap and retirement evidence. [Test projects](../../tests/README.md)

@@ -8,10 +8,10 @@ For a new capability, state the behavior or learning outcome, its owning compone
 
 - For foundation and documentation changes, inspect the complete diff, including new files, exact path casing, links and anchors, rule references, and any changed configuration syntax. Examine publication candidates for credentials and private data.
 - For a change to agent instructions, check the root-to-directory routes and the affected clients using the [compatibility guide](docs/AGENT_COMPATIBILITY.md).
-- For runtime changes, use the commands in the [GitHub check map](.github/GITHUB_GUIDE.md#planned-checks) when the named inputs are present. Exercise the entry point and the real dependencies needed to establish the behavior claimed.
+- For runtime changes, use the commands in the [GitHub check map](.github/GITHUB_GUIDE.md#checks-in-the-workflow). Exercise the entry point and the real dependencies needed to establish the behavior claimed.
 - Record checks as `PASS`, `FAIL`, `BLOCKED`, or `NOT APPLICABLE`, with the command or inspection and observed evidence. [Engineering verification](docs/engineering-guidelines.md#verification-and-review)
 
-Inspect untracked additions explicitly on an unborn branch. For each new text file, `git diff --no-index -- /dev/null <path>` shows the addition without staging it. Exit code 1 indicates that the inputs differ. Use [the review template](.github/pull_request_template.md) for the full scope and results.
+Inspect untracked additions explicitly. For each new text file, `git diff --no-index -- /dev/null <path>` shows the addition without staging it. Exit code 1 indicates that the inputs differ. Use [the review template](.github/pull_request_template.md) for the full scope and results.
 
 ## Review and ETAP closure
 

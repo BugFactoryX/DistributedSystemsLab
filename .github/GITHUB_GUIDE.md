@@ -1,33 +1,35 @@
 # GitHub repository guide
 
-The CI workflow runs a locked restore, Release build, formatting, unit tests, and architecture tests on Linux and Windows. The Linux job also starts a disposable Compose project with the core hosts, applies migrations, and runs real infrastructure and PostgreSQL integration tests. [CI workflow](workflows/ci.yml) · [Repository scope and approvals](../AGENTS.md)
+The [CI workflow](workflows/ci.yml) runs on pull requests and pushes to `main`. Its matrix builds on Linux and Windows. The Linux job also starts a disposable Compose project and runs the full service suite.
+
+## Checks in the workflow
+
+| Check | Evidence |
+| --- | --- |
+| Locked restore and NuGet audit | `dotnet restore DistributedSystemsLab.slnx --locked-mode --source https://api.nuget.org/v3/index.json "-warnaserror:NU1900,NU1903,NU1904"` checks the tracked dependency graph and fails on audit source errors and high or critical findings. |
+| Release build, formatting and whitespace | `dotnet build DistributedSystemsLab.slnx -c Release --no-restore` and `dotnet format DistributedSystemsLab.slnx --verify-no-changes --no-restore --severity info` verify the build and current source. Git checks the committed patch. Review additional working-tree files locally before submission. |
+| Markdown links and anchors | Linux runs the digest-pinned Lychee image against tracked Markdown, including local anchors and images. The checkout is mounted read-only and the container runs offline. |
+| Unit, architecture and contract checks | Both runners cover domain behavior, project dependencies, gRPC descriptors and messaging contracts. The live Linux suite also exercises published HTTP contracts. [Test projects](../tests/README.md) |
+| Compose, PostgreSQL and migrations | Linux starts the [core-services profile](../docs/GETTING_STARTED.md#start-the-core-services) on a disposable project. Tests verify readiness, fixture isolation, actual migrations, schema constraints and runtime database grants. [Database verification](../docs/adr/0003-database-per-service.md#etap-3-service-migrations) |
+| End-to-end and security | Linux exercises accepted and compensated orders, transactional messaging, recovery and trusted identity paths through the real hosts. [Scenario index](../docs/SCENARIO_INDEX.md) · [Identity verification](../docs/adr/0006-identity-and-security.md#etap-4-bearer-transport-and-authorization) |
+| Teardown | The Linux job runs the ownership-checked reset even after a prior step fails. A failed reset is a failed job. |
+
+Run the same locked restore, Release build and suites locally with the [getting started guide](../docs/GETTING_STARTED.md#run-the-infrastructure-tests). Record a missing required dependency as a failed prerequisite for an attempted job. [NuGet lockfiles](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#locking-dependencies) · [Lychee](https://github.com/lycheeverse/lychee)
 
 ## Planned checks
 
-The map gives the activation point and evidence for each check.
+The expanded recovery, load, release and CLI qualification matrix is part of later ETAPs. Evaluate it when there are executable inputs and agreed criteria. [Implementation roadmap](../docs/ROADMAP.md#implementation-etaps)
 
-| Check | First meaningful input | Evidence and activation |
-| --- | --- | --- |
-| Locked restore | Tracked solution, package references, per-project lockfiles, and centrally managed versions | In ETAP 2 at the first test project, generate and review lockfiles, then require `dotnet restore DistributedSystemsLab.slnx --locked-mode`. Use the SDK in [global.json](../global.json). |
-| Release build and formatting | Tracked solution and compilable projects | Build with `dotnet build DistributedSystemsLab.slnx -c Release --no-restore` after locked restore. Run `dotnet format DistributedSystemsLab.slnx --verify-no-changes --no-restore` and check whitespace and LF in the complete diff. |
-| Unit and architecture tests | Executable owners and real architecture rules | From ETAP 3, run the Release suites for domain behavior and graph/dependency rules used by the implemented projects. |
-| Contract tests | Versioned contracts and provider/consumer fixtures | From ETAP 4 for REST and gRPC and ETAP 5 for messaging, run compatibility fixtures and implementation checks for supported wire versions. |
-| Integration tests | Test projects with local PostgreSQL and RabbitMQ fixtures | Start with real infrastructure fixtures in ETAP 2. Add repository, transaction, routing, deduplication, and recovery tests as their owners are implemented. Use an Ubuntu runner with Docker for the required container-based job. Treat an unavailable dependency as a failed job prerequisite. |
-| End-to-end tests | Independently running host processes, real dependencies, and a complete business flow | From ETAP 6, run core Compose smoke against a successful and a compensated order. Add security, recovery, observability, and CLI smoke when their paths exist. Keep full qualification evidence in ETAP 12. |
-| Dependency vulnerability audit | Restored solution and resolved dependency graph | Inspect direct and transitive NuGet findings after locked restore. Retain the report, address high and critical findings before release, and record any explicit exception decision. Audit container images when actual images enter the build. |
-| Infrastructure validation | Tracked Compose configuration, build inputs, and an isolated fixture environment | From ETAP 2, check `docker compose -f infra/compose.yaml config --quiet`. Validate PostgreSQL bootstrap, fixture database ownership and role isolation, and fixture migrations through [infrastructure integration tests](../docs/adr/0003-database-per-service.md#etap-2-infrastructure-fixtures). Verify readiness, port exposure, resource limits, and ownership-safe reset on disposable containers. |
-| Service migration integration | Service-owned PostgreSQL databases and EF Core migration sets | From ETAP 3, apply each service's migrations and verify its resulting schema, constraints, and role permissions on the actual service database. Use [service migration test evidence](../docs/adr/0003-database-per-service.md#etap-3-service-migrations) for this gate. Fixture migration results belong to the ETAP 2 infrastructure gate. |
-| Secret isolation and redaction | Generated synthetic secrets and tokens in a disposable fixture | From ETAP 2, prove only the authorized consumer can read the secret. Check exclusion from build contexts that do not need it, image layers and metadata, build artifacts, and published diagnostics as those outputs are introduced. Verify secret and token redaction on diagnostic paths without publishing the canary values. [Secret-isolation acceptance](../docs/adr/0006-identity-and-security.md#etap-2-secret-isolation) |
-| Bearer transport and authorization | Authenticated Gateway and service-to-service paths | From ETAP 4, verify TLS trust and certificate validation on each internal bearer-token hop. Test issuer, audience, expiration, signature, and scope validation and rejection of unauthorized access. Advance key rotation and mTLS qualification in ETAP 8. [Transport and authorization acceptance](../docs/adr/0006-identity-and-security.md#etap-4-bearer-transport-and-authorization) |
-| Linux and Windows compatibility | Real .NET projects, published CLI output, and a documented local setup | Ubuntu runs the container-based PR jobs. Windows runs applicable .NET build, unit, and CLI/publish checks once their inputs exist. Qualify the Linux-container setup on Windows through WSL 2 for release, with a reproducible run record. |
-| Independent code review | Full diff, approval scope, checks, and named reviewer | Required at each implementation ETAP under the [closure rules](../docs/engineering-guidelines.md#implementation-etap-closure). Attach findings and follow-up evidence before seeking developer closure approval. |
+## Publication evidence
 
-Use the same locked restore and Release outputs for the applicable `dotnet test` runs. Preserve test reports and safe diagnostic artefacts. [NuGet lockfiles](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#locking-dependencies) · [GitHub-hosted Docker runner requirements](https://docs.github.com/en/actions/tutorials/use-containerized-services/use-docker-service-containers)
+- Scan the complete candidate for secrets. Include untracked files and check generated artifacts and diagnostics for credential exposure where applicable. [Secret-isolation acceptance](../docs/adr/0006-identity-and-security.md#etap-2-secret-isolation)
+- Audit the effective container images and retain the image digests, scanner database date and disposition of open high and critical findings. [Image audit](../docs/IMAGE_AUDIT.md)
+- Follow the [independent review and closure rules](../docs/engineering-guidelines.md#implementation-etap-closure). Record local checks and hosted runs as separate evidence.
 
 ## Workflow and branch governance
 
-The PR workflow uses `contents: read` and pins external actions to reviewed commit SHAs. The recovery, load, and release matrix is planned for `.github/workflows/qualification.yml`. Keep release tokens and publishing jobs out of fork PR execution. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
+The workflow uses `contents: read`, pins external actions to reviewed commit SHAs and disables persisted checkout credentials. Keep release tokens and publishing jobs out of fork pull requests. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 
-After the default branch and real jobs exist, obtain authorization to configure a GitHub branch ruleset or equivalent branch protection. Require a PR, a successful result from the actual required check names, and an approval from a reviewer independent of the author. Re-evaluate approvals after material updates. Confirm enforcement on the target branch with GitHub evidence, including how blocked checks and missing approvals stop a merge. [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
+After authorization, configure a GitHub branch ruleset or equivalent branch protection that requires a pull request, successful results from the actual check names and approval independent of the author. Re-evaluate approvals after material updates. Confirm enforcement on the target branch with GitHub evidence, including blocked checks and missing approvals. [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
 
-[Contributing and review](../CONTRIBUTING.md) · [Project documentation](../docs/README.md)
+[Contributing and review](../CONTRIBUTING.md) · [Repository approvals](../AGENTS.md#hard-rules)

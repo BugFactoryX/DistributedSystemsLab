@@ -1,4 +1,4 @@
-namespace DistributedSystemsLab.Orders.Hosting;
+namespace DistributedSystemsLab.Orders.Saga;
 
 internal sealed class OrdersMessageHandler(OrderCoordinator coordinator) : IMessageHandler<OrdersDbContext>
 {

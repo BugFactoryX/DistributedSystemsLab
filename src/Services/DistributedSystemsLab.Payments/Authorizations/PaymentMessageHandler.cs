@@ -1,4 +1,4 @@
-namespace DistributedSystemsLab.Payments.Hosting;
+namespace DistributedSystemsLab.Payments.Authorizations;
 
 internal sealed class PaymentMessageHandler(PaymentOperations payments, TimeProvider clock) : IMessageHandler<PaymentsDbContext>
 {

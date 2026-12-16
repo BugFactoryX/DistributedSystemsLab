@@ -12,6 +12,8 @@ global using System.Text.Json.Serialization;
 global using System.Text.RegularExpressions;
 global using System.Threading;
 global using System.Threading.Tasks;
+global using DistributedSystemsLab.Messaging.Persistence;
+global using DistributedSystemsLab.Messaging.RabbitMq;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.DependencyInjection.Extensions;

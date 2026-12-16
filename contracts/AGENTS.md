@@ -1,5 +1,3 @@
 # Contract instructions
 
-This scope covers provider-owned REST and gRPC contracts, recipient-owned command schemas, and producer-owned event schemas. Apply [DIST-003 and DIST-004](../docs/engineering-guidelines.md#api-and-message-contracts) and the [versioning decision](../docs/adr/0008-contract-versioning.md). Identify the owners and actual consumers before changing a schema, wire value, fixture, or error contract.
-
-For a contract change, inspect the affected provider, consumer, compatibility fixtures, and their local instructions. Record the version pairs and fixtures used as evidence. [Verification](../docs/engineering-guidelines.md#verification-and-review)
+REST and gRPC belong to the providers. Command schemas belong to recipients, and event schemas belong to producers. Trace each affected schema, wire value or error contract to its actual provider and consumers. Record the version pairs and compatibility fixtures verified. [DIST-003 and DIST-004](../docs/engineering-guidelines.md#api-and-message-contracts) · [Versioning ADR](../docs/adr/0008-contract-versioning.md)

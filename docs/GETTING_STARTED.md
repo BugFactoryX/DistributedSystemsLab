@@ -23,20 +23,20 @@ PostgreSQL and RabbitMQ stay on private Docker networks. Keycloak listens at `ht
 
 ## Run the infrastructure tests
 
-Use a disposable Compose project and a separate loopback port. If you choose another test project or port, pass the same values to the script and the tests.
+Use a disposable Compose project and separate loopback ports for the service suite. Keep the script and tests on the same project and ports. Run the tests after a successful locked restore and Release build.
 
 ```powershell
 $env:DSL_TEST_PROJECT = 'distributed-systems-lab-test-local'
 $env:DSL_TEST_IDENTITY_PORT = '18443'
 $env:DSL_TEST_GATEWAY_PORT = '17443'
-./infra/scripts/lab.ps1 -Action Up -CoreServices -ProjectName $env:DSL_TEST_PROJECT -IdentityPort $env:DSL_TEST_IDENTITY_PORT -GatewayPort $env:DSL_TEST_GATEWAY_PORT
 dotnet restore DistributedSystemsLab.slnx --locked-mode --source https://api.nuget.org/v3/index.json
 dotnet build DistributedSystemsLab.slnx -c Release --no-restore
+./infra/scripts/lab.ps1 -Action Up -CoreServices -ProjectName $env:DSL_TEST_PROJECT -IdentityPort $env:DSL_TEST_IDENTITY_PORT -GatewayPort $env:DSL_TEST_GATEWAY_PORT
 dotnet test --solution DistributedSystemsLab.slnx -c Release --no-build
 ./infra/scripts/lab.ps1 -Action Reset -ProjectName $env:DSL_TEST_PROJECT -IdentityPort $env:DSL_TEST_IDENTITY_PORT
 ```
 
-`Reset` removes the disposable project's containers and volumes. The script verifies that Docker uses a local socket or named pipe and that the resources belong to this checkout. Tests require an explicitly named `distributed-systems-lab-test-*` project. Test results are reported by the .NET test runner.
+`Reset` removes the disposable project's containers and volumes. The script verifies that Docker uses a local socket or named pipe and that the resources belong to this checkout. Tests require an explicitly named `distributed-systems-lab-test-*` project. The .NET test runner reports test outcomes. Run a single demonstration using its [test selector](SCENARIO_INDEX.md) before resetting the fixture.
 
 ## Start the core services
 
@@ -54,4 +54,4 @@ Each Orders instance allows eight simultaneous availability requests and returns
 
 The first core startup configures the synthetic clients and scopes through a temporary Keycloak master-realm service account. Later starts use a dedicated service account in the lab realm. When a retained pre-ETAP 4 database has neither account, the script stops its Keycloak container briefly to bootstrap the service account against the same database and continues startup.
 
-See the [GitHub check map](../.github/GITHUB_GUIDE.md#planned-checks) for the CI commands and the [roadmap](ROADMAP.md) for later stages.
+See the [GitHub check map](../.github/GITHUB_GUIDE.md#checks-in-the-workflow) for the CI commands and the [roadmap](ROADMAP.md) for later stages.

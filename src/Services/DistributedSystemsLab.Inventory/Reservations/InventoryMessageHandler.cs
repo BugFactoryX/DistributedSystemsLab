@@ -1,4 +1,4 @@
-namespace DistributedSystemsLab.Inventory.Hosting;
+namespace DistributedSystemsLab.Inventory.Reservations;
 
 internal sealed class InventoryMessageHandler(TimeProvider clock) : IMessageHandler<InventoryDbContext>
 {
