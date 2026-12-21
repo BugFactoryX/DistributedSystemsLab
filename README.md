@@ -147,6 +147,10 @@ The solution includes unit, contract, architecture, integration and end-to-end c
 
 [Architecture](docs/ARCHITECTURE.md) · [Architecture decisions](docs/adr/README.md) · [Learning guide](docs/LEARNING_GUIDE.md) · [Engineering guidelines](docs/engineering-guidelines.md) · [Container image audit](docs/IMAGE_AUDIT.md)
 
+## Related Projects
+
+- [ArchitecturePatterns](https://github.com/BugFactoryX/ArchitecturePatterns) — Compare seven runnable .NET order management designs, including a Modular Monolith and Event-Driven Architecture, before exploring independently deployed services in this lab.
+
 ## Roadmap
 
 Later work covers broader resilience qualification, key rotation and mTLS, a collector and dashboard stack, extended fault exercises and an interactive console. The [roadmap](docs/ROADMAP.md) records implementation, local validation and publication prerequisites.
