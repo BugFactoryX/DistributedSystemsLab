@@ -55,7 +55,7 @@ The surrounding planning and verification text now points to the target project 
 | [`DIST-015–016`](engineering-guidelines.md#infrastructure-and-failure-simulation) | Compose configuration, local environment ownership, readiness, and controlled failure simulation. |
 | [`DIST-017`](engineering-guidelines.md#integration-and-end-to-end-evidence) | Real dependency and separate service process evidence. |
 
-The check status vocabulary and independent ETAP closure are additional workflow requirements. Their owning sections are in [Verification and review](engineering-guidelines.md#verification-and-review) and [Implementation ETAP closure](engineering-guidelines.md#implementation-etap-closure).
+The lab added TEST-004 after the migration. The check status vocabulary and independent ETAP closure are additional workflow requirements. Their owning sections are in [Verification and review](engineering-guidelines.md#verification-and-review) and [Implementation ETAP closure](engineering-guidelines.md#implementation-etap-closure).
 
 ## Reference-specific rules and material
 

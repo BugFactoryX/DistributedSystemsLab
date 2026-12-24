@@ -30,3 +30,5 @@ Run the PostgreSQL bootstrap and use infrastructure integration tests against re
 ### ETAP 3 service migrations
 
 Apply each actual service's EF Core migrations to its own PostgreSQL database. Use migration integration tests to verify the resulting schema and constraints for each service, with the service's migration credentials and runtime permissions. A service migration claim requires evidence from that service's EF Core migration set and target schema. Use the resulting service databases to verify concurrent stock, unique operation effects, and owner-specific recovery.
+
+The PostgreSQL 18.7 image refresh retained the Debian 13 data volume and the existing service databases. Verify an upgrade with a completed checkout and compare the order, allocation and authorization after startup. For a distribution or libc change, also qualify collation, indexes and rollback before using retained data. [Image audit](../IMAGE_AUDIT.md)

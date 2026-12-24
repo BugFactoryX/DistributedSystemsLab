@@ -15,6 +15,8 @@ public sealed partial record MessageEnvelope(
     internal const string ContentType = "application/cloudevents+json";
     internal static JsonSerializerOptions JsonOptions { get; } = new(JsonSerializerDefaults.Web)
     {
+        // The Inbox and the typed handler must agree on one operation identity, including legacy casing.
+        AllowDuplicateProperties = false,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 

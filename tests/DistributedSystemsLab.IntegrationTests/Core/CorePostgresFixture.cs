@@ -11,14 +11,10 @@ public sealed class CorePostgresFixture : IAsyncLifetime
 
     internal async ValueTask InitializeAsync(string? ordersMigration)
     {
-        using var startup = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        startup.CancelAfter(_startupTimeout);
+        var cancellation = TestContext.Current.CancellationToken;
         var lab = new LabEnvironment();
-        var docker = await lab.CheckTestProjectAsync(startup.Token);
-        var config = await lab.ComposeAsync(docker, startup.Token, "config", "--format", "json");
-        using var rendered = JsonDocument.Parse(config);
-        var image = rendered.RootElement.GetProperty("services").GetProperty("postgres").GetProperty("image").GetString();
-        Assert.False(string.IsNullOrEmpty(image));
+        var docker = await lab.CheckTestProjectAsync(cancellation);
+        var image = await lab.GetImageAsync(docker, "postgres", cancellation);
 
         var bootstrap = Path.Combine(lab.RepositoryRoot, "infra", "postgres", "bootstrap.sh");
         var builder = lab.CreateProbe(docker, image)
@@ -34,7 +30,8 @@ public sealed class CorePostgresFixture : IAsyncLifetime
                     ?? throw new InvalidOperationException("The PostgreSQL fixture is missing its host configuration.");
                 hostConfiguration.PortBindings["5432/tcp"][0].HostIP = "127.0.0.1";
             })
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(PostgreSqlPort));
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted(
+                "pg_isready", "-h", "127.0.0.1", "-U", "lab_admin", "-d", "postgres"));
 
         string[] names = ["postgres_admin", "identity_database", "orders_migrator", "orders_runtime",
             "inventory_migrator", "inventory_runtime", "payments_migrator", "payments_runtime"];
@@ -46,19 +43,30 @@ public sealed class CorePostgresFixture : IAsyncLifetime
         }
 
         _postgres = builder.Build();
+        // The Docker ownership and configuration commands each have their own bounded process lifetime.
+        using var startup = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        startup.CancelAfter(_startupTimeout);
+        var stage = "container readiness";
         try
         {
             await _postgres.StartAsync(startup.Token);
+            stage = "database bootstrap";
             var result = await _postgres.ExecAsync(["bash", "-ec",
                 "PGHOST=127.0.0.1 PGUSER=lab_admin PGDATABASE=postgres PGCONNECT_TIMEOUT=5 /bin/bash /lab/bootstrap.sh"],
                 startup.Token);
             Assert.Equal(0, result.ExitCode);
 
+            stage = "service migrations";
             await using var orders = Orders(migrate: true).CreateDbContext();
             await using var inventory = Inventory(migrate: true).CreateDbContext();
             await using var payments = Payments(migrate: true).CreateDbContext();
             await Task.WhenAll(orders.GetService<IMigrator>().MigrateAsync(ordersMigration, startup.Token), inventory.Database.MigrateAsync(startup.Token),
                 payments.Database.MigrateAsync(startup.Token));
+        }
+        catch (OperationCanceledException error) when (!cancellation.IsCancellationRequested && startup.IsCancellationRequested)
+        {
+            await DisposeAsync();
+            throw new TimeoutException($"PostgreSQL fixture exceeded {_startupTimeout.TotalSeconds} seconds during {stage}.", error);
         }
         catch
         {
@@ -108,6 +116,7 @@ public sealed class CorePostgresFixture : IAsyncLifetime
             Database = service,
             Username = role,
             Password = _passwords[role],
+            Pooling = false,
             Timeout = 5
         }.ConnectionString;
     }

@@ -21,6 +21,8 @@ The [global.json file](../global.json) pins SDK `10.0.405`. For an isolated inst
 
 PostgreSQL and RabbitMQ stay on private Docker networks. Keycloak listens at `https://localhost:8443`. The script stores generated credentials and certificates under ignored `.local/distributed-systems-lab/`. Use that project's `root-ca.crt` as the trust root for a local client. `Down` stops the lab and preserves its data volumes. [Local deployment decision](adr/0002-docker-compose-orchestration.md)
 
+The broker build needs the Alpine 3.25 package repository for the three pinned BusyBox packages. The core build also needs NuGet. For a retained lab, stop the old services with `Down` first. Back up the PostgreSQL and RabbitMQ volumes together with the corresponding local state before starting the new images. A rollback after a realm migration requires the matching backup. [Image audit](IMAGE_AUDIT.md)
+
 ## Run the infrastructure tests
 
 Use a disposable Compose project and separate loopback ports for the service suite. Keep the script and tests on the same project and ports. Run the tests after a successful locked restore and Release build.
@@ -29,14 +31,26 @@ Use a disposable Compose project and separate loopback ports for the service sui
 $env:DSL_TEST_PROJECT = 'distributed-systems-lab-test-local'
 $env:DSL_TEST_IDENTITY_PORT = '18443'
 $env:DSL_TEST_GATEWAY_PORT = '17443'
-dotnet restore DistributedSystemsLab.slnx --locked-mode --source https://api.nuget.org/v3/index.json
+dotnet restore DistributedSystemsLab.slnx --locked-mode --source https://api.nuget.org/v3/index.json "-warnaserror:NU1900,NU1903,NU1904"
+if ($LASTEXITCODE -ne 0) { throw 'Locked restore or NuGet audit failed.' }
 dotnet build DistributedSystemsLab.slnx -c Release --no-restore
-./infra/scripts/lab.ps1 -Action Up -CoreServices -ProjectName $env:DSL_TEST_PROJECT -IdentityPort $env:DSL_TEST_IDENTITY_PORT -GatewayPort $env:DSL_TEST_GATEWAY_PORT
-dotnet test --solution DistributedSystemsLab.slnx -c Release --no-build
-./infra/scripts/lab.ps1 -Action Reset -ProjectName $env:DSL_TEST_PROJECT -IdentityPort $env:DSL_TEST_IDENTITY_PORT
+if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+$lab = @{
+    ProjectName = $env:DSL_TEST_PROJECT
+    IdentityPort = $env:DSL_TEST_IDENTITY_PORT
+    GatewayPort = $env:DSL_TEST_GATEWAY_PORT
+}
+try {
+    ./infra/scripts/lab.ps1 -Action Up -CoreServices @lab
+    dotnet test --solution DistributedSystemsLab.slnx -c Release --no-build
+    if ($LASTEXITCODE -ne 0) { throw 'Release tests failed.' }
+}
+finally {
+    ./infra/scripts/lab.ps1 -Action Reset @lab
+}
 ```
 
-`Reset` removes the disposable project's containers and volumes. The script verifies that Docker uses a local socket or named pipe and that the resources belong to this checkout. Tests require an explicitly named `distributed-systems-lab-test-*` project. The .NET test runner reports test outcomes. Run a single demonstration using its [test selector](SCENARIO_INDEX.md) before resetting the fixture.
+Choose a fresh `distributed-systems-lab-test-*` project name and unused ports for each run. `Reset` removes that project's containers and volumes after checking the local Docker endpoint and workspace ownership. Generated credentials and certificates remain in the ignored project directory. To run one demonstration, substitute its [test command](SCENARIO_INDEX.md) for the full suite inside the `try` block.
 
 ## Start the core services
 

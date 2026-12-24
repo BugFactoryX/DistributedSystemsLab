@@ -109,7 +109,7 @@ The local deployment uses trusted TLS for protected HTTP and gRPC paths. Keycloa
 
 ## Getting started
 
-Install the SDK pinned in [global.json](global.json), PowerShell 7.4+, OpenSSL, Docker Engine 28+ and Docker Compose 2.23.1+. On Windows, use Docker Desktop with the WSL 2 Linux engine.
+Install the SDK pinned in [global.json](global.json), PowerShell 7.4+, OpenSSL, Docker Engine 28+ and Docker Compose 2.23.1+. On Windows, use Docker Desktop with the WSL 2 Linux engine. The local image builds use NuGet and Alpine package repositories. Review the [open image findings](docs/IMAGE_AUDIT.md) before publication.
 
 ```powershell
 ./infra/scripts/lab.ps1 -Action Up -CoreServices

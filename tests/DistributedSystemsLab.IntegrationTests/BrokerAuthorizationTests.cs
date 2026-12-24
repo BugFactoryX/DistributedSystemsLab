@@ -17,10 +17,7 @@ public sealed class BrokerAuthorizationTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var lab = new LabEnvironment();
         var docker = await lab.CheckTestProjectAsync(cancellationToken);
-        var configuration = await lab.ComposeAsync(docker, cancellationToken, "config", "--format", "json");
-        using var rendered = JsonDocument.Parse(configuration);
-        var image = rendered.RootElement.GetProperty("services").GetProperty("rabbitmq").GetProperty("image").GetString();
-        Assert.False(string.IsNullOrEmpty(image));
+        var image = await lab.GetImageAsync(docker, "rabbitmq", cancellationToken);
         var password = CreateSecret();
         var inventoryPassword = CreateSecret();
         var startupScript = Path.Combine(lab.RepositoryRoot, "infra", "rabbitmq", "start.sh");
@@ -45,6 +42,12 @@ public sealed class BrokerAuthorizationTests
                 "rabbitmq-diagnostics", "-q", "check_port_connectivity"))
             .Build();
         await broker.StartAsync(cancellationToken);
+
+        // A project tag can be rebuilt between the preflight check and container creation.
+        var deployed = await lab.DockerAsync(docker, cancellationToken, "container", "inspect", "--format", "{{.Image}}",
+            $"{lab.ProjectName}-rabbitmq-1");
+        var probe = await lab.DockerAsync(docker, cancellationToken, "container", "inspect", "--format", "{{.Image}}", broker.Id);
+        Assert.Equal(deployed.Trim(), probe.Trim());
 
         var factory = new ConnectionFactory
         {

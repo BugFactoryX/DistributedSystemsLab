@@ -18,7 +18,7 @@ ETAP 0 approved the architecture and delivery sequence. This roadmap records the
 | 8 — Security | Minimize and verify privileges, extend transport qualification, and exercise advanced key rotation and mTLS. | Service and user authorization regressions, key rotation and mTLS evidence, and retained trust-boundary evidence. | Planned |
 | 9 — Observability | OTel Collector, Prometheus, Grafana, Tempo, and dependency views. | Correlated successful and compensated workflows with safe logs, metrics, and trace evidence. | Planned |
 | 10 — Failure Simulation & Recovery | Disposable fault profile, bounded activation, cleanup, and failure catalog. | Fault activation and scenario-specific recovery assertions, including after interrupted runs. | Planned |
-| 11 — Interactive Demonstration Console | Spectre.Console, scriptable CLI, scenario status, and packaged guides. | Menu, redirected output, exit code, packaged guide, and real scenario smoke checks. | Planned |
+| 11 — Interactive Demonstration Console | Spectre.Console, scriptable CLI, scenario status, and packaged guides. | Verify menu and CLI dispatch, redirected output, exit codes, and packaged guide lookup. Assert each selected scenario's business outcome and failure isolation. | Planned |
 | 12 — Integration & Qualification Testing | Full recovery, integration, contract, security, and performance qualification, including Linux and Windows–WSL 2. | Reproducible reports for the declared platform and resource matrix. | Planned |
 | 13 — Documentation & GitHub Publication | Final English guides, diagrams, publication checks, licenses and release artifacts. | A fresh checkout follows the quickstart and the active GitHub gates and publish content are independently verified. | Planned |
 
@@ -26,7 +26,7 @@ ETAP 0 approved the architecture and delivery sequence. This roadmap records the
 
 | Prerequisite | Status |
 | --- | --- |
-| Container advisories | **Blocked.** PostgreSQL critical and Keycloak high findings remain open against the pinned image layers. [Image audit](IMAGE_AUDIT.md) |
+| Container advisories | **Blocked.** PostgreSQL has two critical and 114 high matches. Keycloak retains one high scanner match after the CA update. RabbitMQ and all four application hosts cleared the high and critical scan. [Image audit](IMAGE_AUDIT.md) |
 | Project license | **Blocked.** The proposed project-wide MIT grant requires copyright holder confirmation. The derived material has its own documented attribution. [Third-party notices](../THIRD-PARTY-NOTICES.md) |
 | Hosted checks and review | Require evidence for the candidate commit and approval under the repository workflow. [GitHub guide](../.github/GITHUB_GUIDE.md#workflow-and-branch-governance) |
 

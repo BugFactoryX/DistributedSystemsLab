@@ -35,3 +35,15 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel_case.required_prefix = _
 dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+
+# These public contracts and EF types retain the assembly's original namespace.
+# See src/README.md and ServiceBoundaryTests for the compatibility checks.
+[src/DistributedSystemsLab.Messaging/Contracts/{MessageRoutes,OperationMessages}.cs]
+dotnet_style_namespace_match_folder = false
+
+[src/DistributedSystemsLab.Messaging/Persistence/{InboxProcessor,MessagePersistence,MessageRecords}.cs]
+dotnet_style_namespace_match_folder = false
+
+# ILogger<T> derives its category from the worker's qualified type name.
+[src/DistributedSystemsLab.Messaging/RabbitMq/{InboxConsumer,OutboxRelay}.cs]
+dotnet_style_namespace_match_folder = false

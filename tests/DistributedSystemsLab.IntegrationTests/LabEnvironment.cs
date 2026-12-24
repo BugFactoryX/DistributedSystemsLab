@@ -93,6 +93,32 @@ internal sealed class LabEnvironment
         return new LabDocker(host, workspaceId, identityCertificate);
     }
 
+    public async Task<string> GetImageAsync(LabDocker docker, string service, CancellationToken cancellationToken)
+    {
+        var configuration = await ComposeAsync(docker, cancellationToken, "config", "--format", "json");
+        using var rendered = JsonDocument.Parse(configuration);
+        var image = rendered.RootElement.GetProperty("services").GetProperty(service).GetProperty("image").GetString();
+        if (image is not null && image.Contains("@sha256:", StringComparison.Ordinal))
+        {
+            return image;
+        }
+
+        if (image != $"{_projectName}-{service}:local")
+        {
+            throw new InvalidOperationException($"The {service} fixture requires a pinned or project-built image.");
+        }
+
+        var deployed = await DockerAsync(docker, cancellationToken, "container", "inspect", "--format", "{{.Image}}",
+            $"{_projectName}-{service}-1");
+        var local = await DockerAsync(docker, cancellationToken, "image", "inspect", "--format", "{{.Id}}", image);
+        if (!deployed.StartsWith("sha256:", StringComparison.Ordinal) || deployed.Trim() != local.Trim())
+        {
+            throw new InvalidOperationException($"The local {service} image differs from the running lab.");
+        }
+
+        return image;
+    }
+
     public Task<string> ComposeAsync(LabDocker docker, CancellationToken cancellationToken, params string[] arguments)
     {
         var startInfo = CreateProcess("docker");

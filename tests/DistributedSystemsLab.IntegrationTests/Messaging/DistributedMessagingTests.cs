@@ -17,12 +17,16 @@ public sealed class DistributedMessagingTests
             UPDATE public.outbox SET "PublishedAt" = NULL, "NextAttemptAt" = NULL WHERE "Id" = '{messageId:D}'
             """, cancellation);
 
-        await MessagingLab.UntilAsync("Inventory did not acknowledge the actual duplicate delivery.", async token =>
+        await MessagingLab.UntilAsync("Inventory did not report the duplicate delivery.", async token =>
         {
             var logs = await lab.LogsAsync(MessagingLab.Inventory, token);
             return logs.Split('\n').Any(line => line.Contains(messageId.ToString("D"), StringComparison.Ordinal) &&
                 line.Contains("returned Duplicate", StringComparison.Ordinal));
         }, cancellation);
+        Assert.Equal("1", (await lab.SqlAsync(MessagingLab.Inventory, $"""
+            SELECT count(*) FROM public.inbox WHERE "OrderId" = '{order:D}' AND "MessageType" = 'ReserveStock'
+                AND "Id" = '{messageId:D}'
+            """, cancellation)).Trim());
         await AssertSingleReservationAsync(lab, order, sku, cancellation);
     }
 
@@ -72,16 +76,22 @@ public sealed class DistributedMessagingTests
         var order = await AcceptAsync(lab, sku, cancellation);
         await AwaitReservationAsync(lab, order, cancellation);
         var cause = await ReadCommandIdAsync(lab, order, cancellation);
+        var ambiguous = Guid.NewGuid();
         var dead = DeadLetters(await lab.BrokerQueuesAsync(cancellation), "lab.orders.dead");
         await lab.SqlAsync(MessagingLab.Inventory, $$"""
             INSERT INTO public.outbox ("Id", "OrderId", "MessageType", "SchemaVersion", "OccurredAt", "Payload", "CausationId", "Attempts")
             VALUES ('{{Guid.NewGuid():D}}', '{{order:D}}', 'StockReserved', 1, now(),
                 '{"orderId":"{{order:D}}","operationId":"{{order:D}}","outcome":"declined"}', '{{cause:D}}', 0),
                    ('{{Guid.NewGuid():D}}', '{{order:D}}', 'StockReserved', 1, now(),
-                '{"orderId":"{{order:D}}","operationId":"{{order:D}}","outcome":"reserved"}', '{{Guid.NewGuid():D}}', 0)
+                '{"orderId":"{{order:D}}","operationId":"{{order:D}}","outcome":"reserved"}', '{{Guid.NewGuid():D}}', 0),
+                   ('{{ambiguous:D}}', '{{order:D}}', 'StockReserved', 1, now(),
+                '{"orderId":"{{order:D}}","OperationId":"{{Guid.NewGuid():D}}","operationId":"{{order:D}}","outcome":"reserved"}', '{{cause:D}}', 0)
             """, cancellation);
-        await MessagingLab.UntilAsync("Orders did not reject both invalid business events.", async token =>
-            DeadLetters(await lab.BrokerQueuesAsync(token), "lab.orders.dead") == dead + 2, cancellation);
+        await MessagingLab.UntilAsync("Orders did not dead-letter all invalid business events.", async token =>
+            DeadLetters(await lab.BrokerQueuesAsync(token), "lab.orders.dead") == dead + 3, cancellation);
+        Assert.Equal("0", (await lab.SqlAsync(MessagingLab.Orders, $"""
+            SELECT count(*) FROM public.inbox WHERE "Id" = '{ambiguous:D}'
+            """, cancellation)).Trim());
         await AwaitReservationAsync(lab, order, cancellation);
     }
 
@@ -294,17 +304,42 @@ public sealed class DistributedMessagingTests
         var fixture = MessagingLab.NewFixtureName();
         try
         {
+            // The fault corrupts every command for this order. Isolate the original delivery from saga retries.
+            var suspended = await lab.SqlAsync(MessagingLab.Orders, $"""
+                UPDATE public.order_sagas SET "NextActionAt" = clock_timestamp() + interval '10 minutes'
+                WHERE "OrderId" = '{order:D}' AND "Phase" = 'Reserving' AND "Attempts" = 1
+                RETURNING "OrderId"
+                """, cancellation);
+            Assert.Equal(order.ToString("D"), suspended.Trim());
             await lab.StartFaultAsync(fixture, MessagingLab.Orders, "MalformedCommand", order, cancellation);
+            await AwaitPublishedAsync(lab, order, cancellation);
             await MessagingLab.UntilAsync("The real RabbitMQ dead-letter queue did not retain the malformed delivery.", async token =>
                 DeadLetters(await lab.BrokerQueuesAsync(token)) == before + 1, cancellation);
-            await AwaitPublishedAsync(lab, order, cancellation);
+            Assert.Equal("0", (await lab.SqlAsync(MessagingLab.Inventory, $"""
+                SELECT count(*) FROM public.inbox WHERE "OrderId" = '{order:D}'
+                """, cancellation)).Trim());
             Assert.Equal("0", (await lab.SqlAsync(MessagingLab.Inventory, $"""
                 SELECT count(*) FROM public.reservations WHERE "OperationId" = '{order:D}'
+                """, cancellation)).Trim());
+            Assert.Equal("0", (await lab.SqlAsync(MessagingLab.Inventory, $"""
+                SELECT "Reserved" + "Allocated" FROM public.stock WHERE "Sku" = '{sku}'
                 """, cancellation)).Trim());
         }
         finally
         {
-            await lab.RestoreAsync(MessagingLab.Orders, fixture);
+            try
+            {
+                await lab.RestoreAsync(MessagingLab.Orders, fixture);
+            }
+            finally
+            {
+                using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+                await lab.SqlAsync(MessagingLab.Orders, $"""
+                    UPDATE public.order_sagas SET "NextActionAt" = clock_timestamp()
+                    WHERE "OrderId" = '{order:D}' AND "Phase" = 'Reserving' AND "Attempts" = 1
+                        AND "NextActionAt" > clock_timestamp() + interval '1 minute'
+                    """, cleanup.Token);
+            }
         }
     }
 

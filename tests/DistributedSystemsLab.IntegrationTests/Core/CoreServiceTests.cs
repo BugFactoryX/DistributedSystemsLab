@@ -1,5 +1,6 @@
 namespace DistributedSystemsLab.IntegrationTests.Core;
 
+[Collection("PostgreSQL fixtures")]
 public sealed class CoreServiceTests(CorePostgresFixture postgres) : IClassFixture<CorePostgresFixture>
 {
     [Theory]

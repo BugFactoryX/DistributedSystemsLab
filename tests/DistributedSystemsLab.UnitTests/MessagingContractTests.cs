@@ -3,6 +3,20 @@ namespace DistributedSystemsLab.UnitTests;
 public sealed class MessagingContractTests
 {
     [Theory]
+    [InlineData("operationId")]
+    [InlineData("OperationId")]
+    public void ConflictingOperationIdentitiesAreRejectedBeforeHandling(string duplicateName)
+    {
+        var order = Guid.NewGuid();
+        using var document = JsonDocument.Parse(
+            $$"""{"orderId":"{{order:D}}","operationId":"{{Guid.NewGuid():D}}","{{duplicateName}}":"{{Guid.NewGuid():D}}"}""");
+        var envelope = new MessageEnvelope(Guid.NewGuid(), "lab.payments.close-payment.v1", "urn:distributedsystemslab:orders",
+            order, DateTimeOffset.UtcNow, order, null, null, null, document.RootElement);
+
+        Assert.Throws<JsonException>(() => envelope.Read<OperationReferenceMessage>());
+    }
+
+    [Theory]
     [InlineData(MessageRoutes.CommitStock, "lab.inventory.commit-stock.v1", LabService.Inventory)]
     [InlineData(MessageRoutes.CloseStock, "lab.inventory.close-stock.v1", LabService.Inventory)]
     [InlineData(MessageRoutes.ClosePayment, "lab.payments.close-payment.v1", LabService.Payments)]

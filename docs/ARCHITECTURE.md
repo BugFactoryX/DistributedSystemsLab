@@ -93,6 +93,8 @@ An ambiguous result stays recoverable through a stable operation ID and owner-si
 
 The core Compose profile runs the Gateway and three business hosts with Keycloak, RabbitMQ, and PostgreSQL. Logical service databases and credentials share one local PostgreSQL instance and its failure domain. The Gateway and Keycloak bind to loopback. Orders REST and Inventory gRPC listen on private TLS endpoints. Service health endpoints stay inside the lab. Optional telemetry and fault profiles follow in later stages.
 
+Compose builds the optimized Keycloak image and the patched RabbitMQ image for each project. The broker keeps its existing node name, bindings and volume. The PostgreSQL bootstrap and service migrations use the retained databases when the same project starts again. [Image versions and scan evidence](IMAGE_AUDIT.md)
+
 User flows use OIDC and machine calls use service identities. The hosts instrument HTTP, broker delivery and saga work with OpenTelemetry and structured process logs. The collector, Prometheus, Grafana and Tempo are planned for ETAP 9. [Compose decision](adr/0002-docker-compose-orchestration.md) · [Identity decision](adr/0006-identity-and-security.md) · [Telemetry decision](adr/0007-opentelemetry-observability.md)
 
 ## Repository structure

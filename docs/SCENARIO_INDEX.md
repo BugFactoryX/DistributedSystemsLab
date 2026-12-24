@@ -22,8 +22,6 @@ The [checkout test](../tests/DistributedSystemsLab.IntegrationTests/Saga/OrderSa
 
 The [compensation test](../tests/DistributedSystemsLab.IntegrationTests/Saga/OrderSagaTests.cs) covers stock shortage and payment decline. It verifies a terminal `Cancelled` order and durable closure for each issued operation. Selector `*InventoryShortageAndPaymentDeclineCloseEveryIssuedOperationAsync`.
 
-<a name="lost-payment-outcome"></a>
-
 ## Delayed stock outcome
 
 The [reconciliation test](../tests/DistributedSystemsLab.IntegrationTests/Saga/OrderSagaTests.cs) withholds the `StockReserved` outcome after Inventory commits. It checks recovery under the original reservation operation ID and verifies that the delayed result leaves the confirmed order unchanged with a single stock allocation. Selector `*AWithheldBusinessResponseIsReconciledByStableOperationBeforeTheOriginalArrivesAsync`.

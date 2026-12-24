@@ -23,4 +23,6 @@ The broker and participating stores jointly establish the documented at-least-on
 
 ## Verification
 
+The [Compose build](../../infra/compose.yaml) keeps the RabbitMQ 4.4.1 Alpine distribution and upgrades the three affected BusyBox packages from Alpine 3.25. The authorization fixture uses the same project image as the broker. [Image audit](../IMAGE_AUDIT.md)
+
 The [messaging integration suite](../../tests/DistributedSystemsLab.IntegrationTests/Messaging/DistributedMessagingTests.cs) uses a real broker and owner databases to exercise confirmation ambiguity, unroutable messages, consumer crashes, redelivery and dead-letter routing. It checks the owning stores for one business effect when RabbitMQ delivers a message again, and verifies recovery across broker and database outages.

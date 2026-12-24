@@ -1,5 +1,6 @@
 namespace DistributedSystemsLab.IntegrationTests.Core;
 
+[Collection("PostgreSQL fixtures")]
 public sealed class LegacySagaMigrationTests
 {
     private const string MessagingMigration = "20261215154901_DurableMessaging";

@@ -39,3 +39,5 @@ The public token issuer is the loopback Keycloak URL. Service discovery and toke
 - Exercise valid signature, issuer, audience, expiration, and supported scopes. Verify rejection with an invalid issuer or audience, an expired or invalidly signed token, a missing scope, and an authenticated caller lacking access to the target resource.
 
 Verify database and broker least privilege and local port exposure at each relevant milestone. Qualify key rotation and the selected mTLS exercise in ETAP 8.
+
+The Keycloak 26.8.4 upgrade used the retained realm database. The optimized image uses the Red Hat CA package for its Java trust store. Check the effective trust roots and the live OIDC flows after each image update. [Image audit](../IMAGE_AUDIT.md)

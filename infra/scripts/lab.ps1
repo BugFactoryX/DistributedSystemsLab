@@ -131,7 +131,7 @@ function Initialize-Secrets {
     $secretNames = @(
         'postgres_admin', 'orders_migrator', 'orders_runtime', 'inventory_migrator',
         'inventory_runtime', 'payments_migrator', 'payments_runtime', 'identity_database',
-        'orders_broker', 'inventory_broker', 'payments_broker', 'identity_admin', 'identity_probe',
+        'orders_broker', 'inventory_broker', 'payments_broker', 'identity_probe',
         'orders_service', 'orders_automation', 'other_automation', 'read_automation', 'interactive_learner',
         'expiry_automation', 'inventory_probe', 'oidc_bootstrap', 'oidc_provisioner'
     )

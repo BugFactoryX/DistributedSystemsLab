@@ -2,7 +2,6 @@ namespace DistributedSystemsLab.IntegrationTests;
 
 public sealed class InfrastructureTests
 {
-    private const string PostgreSqlImage = "postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328";
     private static readonly string[] _serviceNames = ["orders", "inventory", "payments"];
     private readonly LabEnvironment _lab = new();
 
@@ -18,7 +17,8 @@ public sealed class InfrastructureTests
         var migrator = service + "_migrator";
         var runtime = service + "_runtime";
         var fixtureTable = "fixture_" + Guid.NewGuid().ToString("N");
-        await using var probe = _lab.CreateProbe(docker, PostgreSqlImage)
+        var image = await _lab.GetImageAsync(docker, "postgres", cancellationToken);
+        await using var probe = _lab.CreateProbe(docker, image)
             .WithNetwork(_lab.DatabaseNetwork)
             .WithEntrypoint("sleep")
             .WithCommand("infinity")
@@ -143,15 +143,17 @@ public sealed class InfrastructureTests
         await _lab.ComposeAsync(docker, cancellationToken, "exec", "-T", "rabbitmq", "sh", "-ec",
             "test -r /run/secrets/orders_broker && test ! -e /run/secrets/identity_probe && test ! -e /run/secrets/postgres_admin");
 
-        string[] credentialNames = ["postgres_admin", "identity_database", "identity_probe", "identity_admin",
-            "orders_migrator", "orders_runtime", "orders_broker", "inventory_migrator", "inventory_runtime",
-            "inventory_broker", "payments_migrator", "payments_runtime", "payments_broker", "orders_service",
-            "orders_automation", "other_automation", "read_automation", "expiry_automation", "interactive_learner",
-            "inventory_probe", "oidc_bootstrap", "oidc_provisioner"];
+        var credentialNames = document.RootElement.GetProperty("secrets").EnumerateObject()
+            .Select(secret => secret.Name)
+            .Where(name => name is not ("lab_ca" or "identity_certificate" or "identity_key" or
+                "orders_certificate" or "orders_key" or "inventory_certificate" or "inventory_key" or
+                "gateway_certificate" or "gateway_key"));
         var credentials = new List<byte[]>();
         foreach (var name in credentialNames)
         {
             var credential = await File.ReadAllTextAsync(_lab.SecretFile(name), cancellationToken);
+            Assert.True(Regex.IsMatch(credential, @"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)),
+                "A generated lab credential has an invalid format.");
             Assert.False(configuration.Contains(credential, StringComparison.Ordinal), "A credential reached rendered Compose configuration.");
             credentials.Add(Encoding.UTF8.GetBytes(credential));
         }

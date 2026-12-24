@@ -53,6 +53,26 @@ public sealed class ServiceBoundaryTests
     }
 
     [Fact]
+    public void MessagingPreservesPublicTypeNamesAndWorkerLoggingCategories()
+    {
+        const string prefix = "DistributedSystemsLab.Messaging.";
+        var assembly = typeof(MessageEnvelope).Assembly;
+        string[] publicTypes =
+        [
+            "AuthorizePaymentMessage", "IMessageHandler`1", "IOperationMessage", "InboxMessage", "InboxOutcome",
+            "InboxProcessor`1", "InvalidMessageException", "LabService", "MessageEnvelope", "MessagePersistence",
+            "MessageRoute", "MessageRoutes", "MessagingRegistration", "MessagingTelemetry", "OperationReferenceMessage",
+            "OperationResultMessage", "OutboundMessage", "ReserveStockMessage", "ServiceOutbox", "StockItemMessage"
+        ];
+
+        var exported = assembly.GetExportedTypes().Select(type => type.FullName).ToArray();
+
+        Assert.All(publicTypes, name => Assert.Contains(prefix + name, exported));
+        Assert.NotNull(assembly.GetType(prefix + "InboxConsumer`1"));
+        Assert.NotNull(assembly.GetType(prefix + "OutboxRelay`2"));
+    }
+
+    [Fact]
     public void DeclaredMessageRoutesMatchTheVersionedSchemaAndProducer()
     {
         using var schema = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepository(),

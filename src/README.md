@@ -22,4 +22,6 @@ DistributedSystemsLab.Messaging/
 
 The public messaging types and EF model types keep their qualified names across the folder layout. The RabbitMQ consumer and relay also keep their existing logger categories. Internal broker options and retry code use the `RabbitMq` namespace, and the internal Outbox store uses `Persistence`. Both technical projects are dependency leaves in the solution. [Wire contract ownership](../contracts/AGENTS.md) · [Dependency rules](../docs/engineering-guidelines.md#architecture-and-dependency-boundaries)
 
+The [editor settings](../.editorconfig) retain the original namespace in seven files flagged by IDE0130. The contract and persistence types have existing callers and EF mappings. The two workers use `ILogger<T>`, so renaming their namespaces changes the log categories. The [architecture test](../tests/DistributedSystemsLab.ArchitectureTests/ServiceBoundaryTests.cs) checks the qualified names. The remaining files use the repository's normal namespace policy.
+
 The [console scope](DistributedSystemsLab.Console/AGENTS.md) covers the planned interactive console and CLI.
